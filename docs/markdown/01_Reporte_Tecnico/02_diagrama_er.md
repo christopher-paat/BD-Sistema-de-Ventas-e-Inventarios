@@ -16,7 +16,7 @@ Notación de cardinalidad (pata de gallo):
 El diagrama conceptual muestra las 10 entidades con sus atributos y las 11 relaciones (R1 a R11).
 Las dos relaciones N:M (R10 y R11) aparecen todavía sin resolver.
 
-![Diagrama ER conceptual](ER_conceptual.mmd)
+![Diagrama ER conceptual](../../../out/diagramas/svg/ER_conceptual.svg)
 
 Fuente: `docs/diagramas/ER_conceptual.mmd`.
 
@@ -30,7 +30,7 @@ Cada relación N:M se resuelve con una entidad asociativa: `PRODUCTO_PROVEEDOR` 
 proveedores y `DETALLE_VENTA` une ventas con productos. Con ellas el modelo queda en 12 entidades,
 y en este diagrama ya aparecen las llaves foráneas.
 
-![Diagrama ER lógico](ER_Logico.mmd)
+![Diagrama ER lógico](../../../out/diagramas/svg/ER_Logico.svg)
 
 Fuente: `docs/diagramas/ER_Logico.mmd`.
 

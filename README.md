@@ -17,16 +17,9 @@ Base de datos relacional en **MySQL 8** para *Suministros Altamira* (empresa fic
 | 7 | Las 10 consultas SQL obligatorias, comentadas (+1 complementaria) | [sql/03_consultas.sql](sql/03_consultas.sql) |
 | 8 | Documento de índices y optimización con evidencia EXPLAIN | [docs/markdown/01_Reporte_Tecnico/08_indices_optimizacion.md](docs/markdown/01_Reporte_Tecnico/08_indices_optimizacion.md) · [sql/04_indices_explain.sql](sql/04_indices_explain.sql) |
 | 9 | Evidencias de ejecución y demostración funcional | [docs/markdown/01_Reporte_Tecnico/09_evidencias.md](docs/markdown/01_Reporte_Tecnico/09_evidencias.md) · [sql/05_demo.sql](sql/05_demo.sql) · [evidencias/](docs/markdown/01_Reporte_Tecnico/evidencias/) |
-| 10 | Presentación final y defensa individual (guion y banco de respuestas) | [docs/markdown/02_Defensa_Presentacion/](docs/markdown/02_Defensa_Presentacion/) |
+| 10 | Presentación final | [out/02_Presentacion.pdf](out/02_Presentacion.pdf) |
 
-Los PDF generados están en [out/](out/): portada, reporte técnico, defensa y los diagramas en PNG, SVG y PDF.
-Se generan con [pdu](https://github.com/Emmanuel-Flores-Noh/Procesador-Documentos-Universal) (Procesador Universal de Documentos) desde la raíz del repositorio:
-
-```bash
-pdu all docs -o out --estilo docs/extras/estilo.css
-```
-
-`docs/extras/estilo.css` es el estilo `default` de pdu con ajustes para tablas anchas (columnas ajustadas al contenido y filas que no se parten entre páginas) y una composición más compacta (márgenes, tipografía y espaciado).
+Los PDF generados están en [out/](out/): portada, reporte técnico, presentación y los diagramas en PNG, SVG y PDF.
 
 ## Resumen del modelo
 
@@ -64,14 +57,12 @@ O todo junto, regenerando las evidencias: `sh sql/ejecutar_todo.sh root` (si hay
 ```
 ├── README.md
 ├── docs/
-│   ├── extras/                        # enunciado (Instrucciones.md) y estilo de los PDF (estilo.css)
 │   ├── diagramas/                     # diagramas Mermaid (.mmd)
 │   └── markdown/
 │       ├── 00_Portada/                # portada y logo
-│       ├── 01_Reporte_Tecnico/        # reporte técnico (secciones 1-4, 8 y 9)
-│       │   └── evidencias/            # salidas reales de ejecución
-│       └── 02_Defensa_Presentacion/   # guion y banco de respuestas
-├── out/                               # PDF generados y diagramas exportados
+│       └── 01_Reporte_Tecnico/        # reporte técnico (secciones 1-4, 8 y 9)
+│           └── evidencias/            # salidas reales de ejecución
+├── out/                               # PDF (portada, reporte y presentación) y diagramas exportados
 └── sql/
     ├── 01_ddl.sql  02_dml.sql  03_consultas.sql
     ├── 04_indices_explain.sql  04b_volumen_benchmark.sql  05_demo.sql

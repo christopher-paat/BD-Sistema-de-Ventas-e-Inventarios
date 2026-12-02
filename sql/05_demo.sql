@@ -1,13 +1,12 @@
 -- =============================================================================
 -- Proyecto integrador · Equipo 5 · Sistema de ventas e inventarios
--- 05_demo.sql — Guion de demostración funcional.
+-- 05_demo.sql — Demostración funcional.
 --
 -- Requisito: base recién cargada con 01_ddl.sql y 02_dml.sql (03 y 04 opcionales;
 --            NO usar 04b: el volumen sintético distorsiona los reportes).
 --            Volver a ejecutar requiere recargar 01 y 02 (los SKU de la demo son únicos).
 -- Ejecución completa:
 --     mysql -u root --default-character-set=utf8mb4 -t < sql/05_demo.sql
--- En vivo (Workbench / phpMyAdmin / consola): ejecutar paso por paso.
 --
 -- Pasos (criterios de demostración del escenario)
 --   1. Registrar catálogo y proveedor
@@ -17,17 +16,15 @@
 --   5. Verificar detalle, movimientos generados, conciliación y reporte
 --   6. Cancelar una venta y ver la devolución al inventario
 --   7. Intentar violar reglas y mostrar que fallan (12 intentos)
---   8. Ejecutar una consulta de cada nivel de dificultad
 --
--- Las fechas de esta demo son NOW(): la venta queda con la fecha del día en que se presenta.
+-- Las fechas de esta demo son NOW(): la venta queda con la fecha de ejecución.
 -- =============================================================================
 
 SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE ventas_equipo5;
 
 -- Auxiliar de la demo: ejecuta una sentencia y muestra si el motor la rechazó.
--- Permite correr el guion completo sin que el primer error lo detenga.
--- En vivo se puede ejecutar directamente la sentencia entre comillas para ver el error "crudo".
+-- Permite ejecutar el script completo sin que el primer error lo detenga.
 DROP PROCEDURE IF EXISTS demo_intentar;
 DELIMITER $$
 CREATE PROCEDURE demo_intentar(IN p_regla VARCHAR(80), IN p_sql TEXT)
@@ -240,7 +237,7 @@ CALL demo_intentar('RN-03 producto con precio negativo',
      CONCAT('INSERT INTO producto (sku, nombre, categoria_id, precio_venta, costo) VALUES (''AS-999'', ''X'', ', @cat, ', -10, 1)'));
 
 -- Venta sin renglones (RN-07). registrar_venta nunca la crea, pero un INSERT
--- directo sí podría. Segunda defensa: aunque exista, no se puede cerrar como
+-- directo sí podría. Segunda barrera: aunque exista, no se puede cerrar como
 -- PAGADA ni recibir pagos (su saldo es 0). Al final se cancela para descartarla.
 INSERT INTO venta (cliente_id, empleado_id) VALUES (2, 2);
 SET @vacia = LAST_INSERT_ID();
@@ -253,38 +250,7 @@ UPDATE venta SET estado = 'CANCELADA' WHERE venta_id = @vacia;   -- se descarta
 -- Ninguno de los intentos dejó rastro: la conciliación sigue sin diferencias
 SELECT SUM(diferencia <> 0) AS productos_con_diferencia FROM v_conciliacion_inventario;
 
--- =============================================================================
--- PASO 8 · Una consulta de cada nivel
--- =============================================================================
-SELECT '8. Consultas por nivel' AS paso;
-
--- BÁSICO · Consulta 4: productos debajo del umbral (ahora incluye AS-002)
-SELECT p.sku, p.nombre, p.existencia, p.stock_minimo, p.stock_minimo - p.existencia AS faltante
-  FROM producto p
- WHERE p.activo = 1 AND p.existencia < p.stock_minimo
- ORDER BY faltante DESC;
-
--- INTERMEDIO · Consulta 7: clientes con gasto mayor a $10,000 (HAVING)
-SELECT CONCAT_WS(' ', c.nombre, c.apellido) AS cliente,
-       COUNT(DISTINCT v.venta_id)          AS ventas,
-       SUM(d.cantidad * d.precio_unitario) AS gasto_total
-  FROM cliente c
-  JOIN venta         v ON v.cliente_id = c.cliente_id
-  JOIN detalle_venta d ON d.venta_id   = v.venta_id
- WHERE v.estado <> 'CANCELADA' AND c.cliente_id <> 1
- GROUP BY c.cliente_id, c.nombre, c.apellido
-HAVING SUM(d.cantidad * d.precio_unitario) > 10000
- ORDER BY gasto_total DESC;
-
--- AVANZADO · Consulta 8: productos sin ventas (LEFT JOIN)
-SELECT p.sku, p.nombre, p.existencia, p.activo
-  FROM producto p
-  LEFT JOIN (detalle_venta d
-             JOIN venta v ON v.venta_id = d.venta_id AND v.estado <> 'CANCELADA')
-         ON d.producto_id = p.producto_id
- WHERE d.producto_id IS NULL
- ORDER BY p.nombre;
-
+-- Limpieza: el procedimiento auxiliar solo existe durante la demo
 DROP PROCEDURE demo_intentar;
 
 -- Fin de 05_demo.sql

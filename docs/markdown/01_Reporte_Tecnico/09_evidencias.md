@@ -449,32 +449,3 @@ Ninguno de los intentos dejó rastro: la conciliación sigue sin diferencias.
 | productos_con_diferencia |
 |---|
 | 0 |
-
-### Paso 8: una consulta de cada nivel
-
-**Básica:** productos bajo su umbral (ahora incluye AS-002).
-
-| sku | nombre | existencia | stock_minimo | faltante |
-|---|---|---|---|---|
-| SI-002 | Guantes de carnaza (par) | 3 | 15 | 12 |
-| PL-001 | Llave de paso 1/2" | 4 | 10 | 6 |
-| ME-004 | Foco LED 9 W luz blanca | 20 | 25 | 5 |
-| HE-001 | Taladro percutor 1/2" 650 W | 1 | 2 | 1 |
-| AS-002 | Pegamento de contacto 1 L | 4 | 5 | 1 |
-
-**Intermedia:** clientes con gasto mayor a \$10,000 (Constructora Robles sube por la venta 61).
-
-| cliente | ventas | gasto_total |
-|---|---|---|
-| Pinturas y Acabados del Norte, S.A. | 6 | 38962.00 |
-| Constructora Robles, S.A. de C.V. | 11 | 29757.00 |
-| Instalaciones Eléctricas Mendoza, S.C. | 7 | 27823.00 |
-
-**Avanzada:** productos sin ventas (`LEFT JOIN`).
-
-| sku | nombre | existencia | activo |
-|---|---|---|---|
-| SI-004 | Botas de seguridad con casquillo | 6 | 1 |
-| PI-002 | Esmalte alquidálico negro 4 L | 15 | 1 |
-| HE-003 | Rotomartillo SDS 800 W | 3 | 1 |
-| JA-002 | Tijera para podar (descontinuada) | 8 | 0 |

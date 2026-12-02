@@ -81,7 +81,7 @@ movimiento_inventario (_movimiento_id_, producto_id → producto,
 
 ### Diagrama de dependencias entre tablas
 
-![Dependencias entre tablas](Dependencias_Tablas.mmd)
+![Dependencias entre tablas](../../../out/diagramas/svg/Dependencias_Tablas.svg)
 
 Fuente: `docs/diagramas/Dependencias_Tablas.mmd`.
 
