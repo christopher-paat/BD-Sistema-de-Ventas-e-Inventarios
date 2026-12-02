@@ -1,0 +1,418 @@
+--------------
+SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT p.sku,
+       p.nombre,
+       c.nombre        AS categoria,
+       p.precio_venta,
+       p.existencia,
+       p.activo
+  FROM producto  p
+  JOIN categoria c ON c.categoria_id = p.categoria_id
+ ORDER BY p.nombre
+--------------
+
++--------+---------------------------------------+--------------------------+--------------+------------+--------+
+| sku    | nombre                                | categoria                | precio_venta | existencia | activo |
++--------+---------------------------------------+--------------------------+--------------+------------+--------+
+| TF-003 | Ancla expansiva 3/8"                  | Tornillería y fijación   |        12.00 |        170 |      1 |
+| ME-003 | Apagador sencillo                     | Material eléctrico       |        38.00 |         48 |      1 |
+| SI-004 | Botas de seguridad con casquillo      | Seguridad industrial     |       899.00 |          6 |      1 |
+| PI-003 | Brocha de cerda 4"                    | Pinturas                 |        69.00 |         32 |      1 |
+| ME-001 | Cable THW calibre 12 (rollo 100 m)    | Material eléctrico       |      1450.00 |          8 |      1 |
+| SI-001 | Casco de seguridad                    | Seguridad industrial     |       149.00 |         14 |      1 |
+| PL-003 | Cinta teflón 3/4"                     | Plomería                 |        18.00 |        125 |      1 |
+| ME-002 | Contacto dúplex polarizado            | Material eléctrico       |        45.00 |         94 |      1 |
+| HM-002 | Desarmador plano 1/4"                 | Herramienta manual       |        60.00 |         45 |      1 |
+| PI-002 | Esmalte alquidálico negro 4 L         | Pinturas                 |       489.00 |         15 |      1 |
+| HE-002 | Esmeriladora angular 4 1/2"           | Herramienta eléctrica    |       999.00 |          6 |      1 |
+| ME-004 | Foco LED 9 W luz blanca               | Material eléctrico       |        39.00 |         20 |      1 |
+| SI-002 | Guantes de carnaza (par)              | Seguridad industrial     |        59.00 |          3 |      1 |
+| HM-003 | Juego de llaves combinadas 12 piezas  | Herramienta manual       |       549.00 |          6 |      1 |
+| SI-003 | Lentes de seguridad                   | Seguridad industrial     |        45.00 |         34 |      1 |
+| PL-001 | Llave de paso 1/2"                    | Plomería                 |        95.00 |          4 |      1 |
+| PL-004 | Llave mezcladora para lavabo          | Plomería                 |       649.00 |          4 |      1 |
+| JA-001 | Manguera reforzada 1/2" x 15 m        | Jardinería               |       299.00 |          9 |      1 |
+| HM-001 | Martillo de uña 16 oz                 | Herramienta manual       |       165.00 |         28 |      1 |
+| JA-003 | Pala cuadrada con mango de madera     | Jardinería               |       259.00 |          8 |      1 |
+| PI-001 | Pintura vinílica blanca 19 L          | Pinturas                 |      1250.00 |          9 |      1 |
+| HM-004 | Pinza de electricista 8"              | Herramienta manual       |       189.00 |         20 |      1 |
+| PI-004 | Rodillo de felpa 9"                   | Pinturas                 |        95.00 |         12 |      1 |
+| HE-003 | Rotomartillo SDS 800 W                | Herramienta eléctrica    |      2899.00 |          3 |      1 |
+| HE-004 | Sierra caladora 500 W                 | Herramienta eléctrica    |      1149.00 |          4 |      1 |
+| HE-001 | Taladro percutor 1/2" 650 W           | Herramienta eléctrica    |      1299.00 |          1 |      1 |
+| TF-002 | Taquete plástico 1/4" (bolsa 100)     | Tornillería y fijación   |        49.00 |         61 |      1 |
+| JA-002 | Tijera para podar (descontinuada)     | Jardinería               |       229.00 |          8 |      0 |
+| TF-001 | Tornillo para tablaroca 1" (caja 100) | Tornillería y fijación   |        75.00 |         56 |      1 |
+| PL-002 | Tubo PVC hidráulico 1/2" x 6 m        | Plomería                 |        89.00 |         51 |      1 |
++--------+---------------------------------------+--------------------------+--------------+------------+--------+
+30 rows in set (0.00 sec)
+
+--------------
+SET @buscar = 'Llave'
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT p.sku, p.nombre, p.precio_venta, p.existencia
+  FROM producto p
+ WHERE p.nombre LIKE CONCAT(@buscar, '%')
+ ORDER BY p.nombre
+--------------
+
++--------+------------------------------+--------------+------------+
+| sku    | nombre                       | precio_venta | existencia |
++--------+------------------------------+--------------+------------+
+| PL-001 | Llave de paso 1/2"           |        95.00 |          4 |
+| PL-004 | Llave mezcladora para lavabo |       649.00 |          4 |
++--------+------------------------------+--------------+------------+
+2 rows in set (0.00 sec)
+
+--------------
+SET @categoria = 'Material eléctrico'
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT c.nombre AS categoria,
+       p.sku,
+       p.nombre,
+       p.precio_venta,
+       p.existencia
+  FROM producto  p
+  JOIN categoria c ON c.categoria_id = p.categoria_id
+ WHERE c.nombre = @categoria
+ ORDER BY p.nombre
+--------------
+
++---------------------+--------+------------------------------------+--------------+------------+
+| categoria           | sku    | nombre                             | precio_venta | existencia |
++---------------------+--------+------------------------------------+--------------+------------+
+| Material eléctrico  | ME-003 | Apagador sencillo                  |        38.00 |         48 |
+| Material eléctrico  | ME-001 | Cable THW calibre 12 (rollo 100 m) |      1450.00 |          8 |
+| Material eléctrico  | ME-002 | Contacto dúplex polarizado         |        45.00 |         94 |
+| Material eléctrico  | ME-004 | Foco LED 9 W luz blanca            |        39.00 |         20 |
++---------------------+--------+------------------------------------+--------------+------------+
+4 rows in set (0.00 sec)
+
+--------------
+SET @cliente_id = 2
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT v.venta_id,
+       v.fecha,
+       CONCAT_WS(' ', c.nombre, c.apellido) AS cliente,
+       CONCAT(e.nombre, ' ', e.apellido)    AS vendedor,
+       v.estado
+  FROM venta    v
+  JOIN cliente  c ON c.cliente_id  = v.cliente_id
+  JOIN empleado e ON e.empleado_id = v.empleado_id
+ WHERE v.cliente_id = @cliente_id
+ ORDER BY v.fecha
+--------------
+
++----------+---------------------+-----------------------------------+-----------------+-----------+
+| venta_id | fecha               | cliente                           | vendedor        | estado    |
++----------+---------------------+-----------------------------------+-----------------+-----------+
+|        1 | 2026-06-02 09:40:00 | Constructora Robles, S.A. de C.V. | Ana Pérez Luna  | PAGADA    |
+|        5 | 2026-06-11 12:30:00 | Constructora Robles, S.A. de C.V. | Ana Pérez Luna  | PAGADA    |
+|       13 | 2026-07-07 16:00:00 | Constructora Robles, S.A. de C.V. | Ana Pérez Luna  | PAGADA    |
+|       20 | 2026-07-30 12:00:00 | Constructora Robles, S.A. de C.V. | Ana Pérez Luna  | PAGADA    |
+|       26 | 2026-08-18 12:35:00 | Constructora Robles, S.A. de C.V. | Ana Pérez Luna  | PAGADA    |
+|       31 | 2026-09-01 09:20:00 | Constructora Robles, S.A. de C.V. | Ana Pérez Luna  | PENDIENTE |
+|       38 | 2026-09-22 14:10:00 | Constructora Robles, S.A. de C.V. | Ana Pérez Luna  | PAGADA    |
+|       45 | 2026-10-16 16:50:00 | Constructora Robles, S.A. de C.V. | Ana Pérez Luna  | PAGADA    |
+|       51 | 2026-11-03 10:20:00 | Constructora Robles, S.A. de C.V. | Ana Pérez Luna  | PAGADA    |
+|       57 | 2026-11-17 10:35:00 | Constructora Robles, S.A. de C.V. | Ana Pérez Luna  | PENDIENTE |
++----------+---------------------+-----------------------------------+-----------------+-----------+
+10 rows in set (0.00 sec)
+
+--------------
+SELECT p.sku,
+       p.nombre,
+       c.nombre                        AS categoria,
+       p.existencia,
+       p.stock_minimo,
+       p.stock_minimo - p.existencia   AS faltante
+  FROM producto  p
+  JOIN categoria c ON c.categoria_id = p.categoria_id
+ WHERE p.activo = 1
+   AND p.existencia < p.stock_minimo
+ ORDER BY faltante DESC, p.nombre
+--------------
+
++--------+-----------------------------+------------------------+------------+--------------+----------+
+| sku    | nombre                      | categoria              | existencia | stock_minimo | faltante |
++--------+-----------------------------+------------------------+------------+--------------+----------+
+| SI-002 | Guantes de carnaza (par)    | Seguridad industrial   |          3 |           15 |       12 |
+| PL-001 | Llave de paso 1/2"          | Plomería               |          4 |           10 |        6 |
+| ME-004 | Foco LED 9 W luz blanca     | Material eléctrico     |         20 |           25 |        5 |
+| HE-001 | Taladro percutor 1/2" 650 W | Herramienta eléctrica  |          1 |            2 |        1 |
++--------+-----------------------------+------------------------+------------+--------------+----------+
+4 rows in set (0.00 sec)
+
+--------------
+SET @venta_id = 31
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT d.venta_id,
+       p.sku,
+       p.nombre,
+       d.cantidad,
+       d.precio_unitario,
+       d.cantidad * d.precio_unitario AS subtotal
+  FROM detalle_venta d
+  JOIN producto      p ON p.producto_id = d.producto_id
+ WHERE d.venta_id = @venta_id
+ ORDER BY p.nombre
+--------------
+
++----------+--------+---------------------------------+----------+-----------------+----------+
+| venta_id | sku    | nombre                          | cantidad | precio_unitario | subtotal |
++----------+--------+---------------------------------+----------+-----------------+----------+
+|       31 | PL-003 | Cinta teflón 3/4"               |       30 |           18.00 |   540.00 |
+|       31 | PL-001 | Llave de paso 1/2"              |        5 |           95.00 |   475.00 |
+|       31 | PL-004 | Llave mezcladora para lavabo    |        2 |          649.00 |  1298.00 |
+|       31 | PL-002 | Tubo PVC hidráulico 1/2" x 6 m  |       25 |           89.00 |  2225.00 |
++----------+--------+---------------------------------+----------+-----------------+----------+
+4 rows in set (0.00 sec)
+
+--------------
+SELECT v.venta_id,
+       v.fecha,
+       CONCAT_WS(' ', c.nombre, c.apellido)       AS cliente,
+       v.estado,
+       COUNT(*)                                   AS renglones,
+       SUM(d.cantidad)                            AS piezas,
+       SUM(d.cantidad * d.precio_unitario)        AS total,
+       (SELECT COALESCE(SUM(pg.monto), 0)
+          FROM pago pg WHERE pg.venta_id = v.venta_id) AS pagado,
+       SUM(d.cantidad * d.precio_unitario)
+     - (SELECT COALESCE(SUM(pg.monto), 0)
+          FROM pago pg WHERE pg.venta_id = v.venta_id) AS saldo
+  FROM venta         v
+  JOIN cliente       c ON c.cliente_id = v.cliente_id
+  JOIN detalle_venta d ON d.venta_id   = v.venta_id
+ WHERE v.venta_id = @venta_id
+ GROUP BY v.venta_id, v.fecha, c.nombre, c.apellido, v.estado
+--------------
+
++----------+---------------------+-----------------------------------+-----------+-----------+--------+---------+---------+---------+
+| venta_id | fecha               | cliente                           | estado    | renglones | piezas | total   | pagado  | saldo   |
++----------+---------------------+-----------------------------------+-----------+-----------+--------+---------+---------+---------+
+|       31 | 2026-09-01 09:20:00 | Constructora Robles, S.A. de C.V. | PENDIENTE |         4 |     62 | 4538.00 | 2269.00 | 2269.00 |
++----------+---------------------+-----------------------------------+-----------+-----------+--------+---------+---------+---------+
+1 row in set (0.00 sec)
+
+--------------
+SELECT p.sku,
+       p.nombre,
+       SUM(d.cantidad)                      AS unidades_vendidas,
+       COUNT(DISTINCT d.venta_id)           AS ventas,
+       SUM(d.cantidad * d.precio_unitario)  AS importe
+  FROM detalle_venta d
+  JOIN venta         v ON v.venta_id    = d.venta_id
+  JOIN producto      p ON p.producto_id = d.producto_id
+ WHERE v.estado <> 'CANCELADA'
+ GROUP BY p.producto_id, p.sku, p.nombre
+ ORDER BY unidades_vendidas DESC, importe DESC
+ LIMIT 10
+--------------
+
++--------+---------------------------------+-------------------+--------+----------+
+| sku    | nombre                          | unidades_vendidas | ventas | importe  |
++--------+---------------------------------+-------------------+--------+----------+
+| TF-003 | Ancla expansiva 3/8"            |               230 |      6 |  2760.00 |
+| ME-002 | Contacto dúplex polarizado      |                86 |      6 |  3870.00 |
+| PL-003 | Cinta teflón 3/4"               |                80 |      9 |  1440.00 |
+| ME-003 | Apagador sencillo               |                72 |      6 |  2736.00 |
+| PL-002 | Tubo PVC hidráulico 1/2" x 6 m  |                69 |      5 |  6141.00 |
+| ME-004 | Foco LED 9 W luz blanca         |                60 |     10 |  2340.00 |
+| SI-002 | Guantes de carnaza (par)        |                37 |     10 |  2183.00 |
+| PI-001 | Pintura vinílica blanca 19 L    |                31 |      8 | 38750.00 |
+| PI-004 | Rodillo de felpa 9"             |                28 |      8 |  2660.00 |
+| PI-003 | Brocha de cerda 4"              |                28 |      7 |  1932.00 |
++--------+---------------------------------+-------------------+--------+----------+
+10 rows in set (0.01 sec)
+
+--------------
+SET @gasto_minimo = 10000
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT c.cliente_id,
+       CONCAT_WS(' ', c.nombre, c.apellido)   AS cliente,
+       COUNT(DISTINCT v.venta_id)             AS ventas,
+       SUM(d.cantidad * d.precio_unitario)    AS gasto_total
+  FROM cliente       c
+  JOIN venta         v ON v.cliente_id = c.cliente_id
+  JOIN detalle_venta d ON d.venta_id   = v.venta_id
+ WHERE v.estado <> 'CANCELADA'
+   AND c.cliente_id <> 1
+ GROUP BY c.cliente_id, c.nombre, c.apellido
+HAVING SUM(d.cantidad * d.precio_unitario) > @gasto_minimo
+ ORDER BY gasto_total DESC
+--------------
+
++------------+-----------------------------------------+--------+-------------+
+| cliente_id | cliente                                 | ventas | gasto_total |
++------------+-----------------------------------------+--------+-------------+
+|          4 | Pinturas y Acabados del Norte, S.A.     |      6 |    38962.00 |
+|          3 | Instalaciones Eléctricas Mendoza, S.C.  |      7 |    27823.00 |
+|          2 | Constructora Robles, S.A. de C.V.       |     10 |    26091.00 |
++------------+-----------------------------------------+--------+-------------+
+3 rows in set (0.00 sec)
+
+--------------
+SELECT p.sku,
+       p.nombre,
+       c.nombre       AS categoria,
+       p.existencia,
+       p.activo
+  FROM producto  p
+  JOIN categoria c ON c.categoria_id = p.categoria_id
+  LEFT JOIN (detalle_venta d
+             JOIN venta v ON v.venta_id = d.venta_id
+                         AND v.estado  <> 'CANCELADA')
+         ON d.producto_id = p.producto_id
+ WHERE d.producto_id IS NULL
+ ORDER BY p.nombre
+--------------
+
++--------+-----------------------------------+------------------------+------------+--------+
+| sku    | nombre                            | categoria              | existencia | activo |
++--------+-----------------------------------+------------------------+------------+--------+
+| SI-004 | Botas de seguridad con casquillo  | Seguridad industrial   |          6 |      1 |
+| PI-002 | Esmalte alquidálico negro 4 L     | Pinturas               |         15 |      1 |
+| HE-003 | Rotomartillo SDS 800 W            | Herramienta eléctrica  |          3 |      1 |
+| JA-002 | Tijera para podar (descontinuada) | Jardinería             |          8 |      0 |
++--------+-----------------------------------+------------------------+------------+--------+
+4 rows in set (0.00 sec)
+
+--------------
+SET @desde = '2026-06-01', @hasta = '2026-12-01'
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT DATE_FORMAT(t.fecha, '%Y-%m')      AS mes,
+       COUNT(*)                           AS ventas,
+       SUM(t.piezas)                      AS piezas,
+       SUM(t.total)                       AS importe,
+       ROUND(AVG(t.total), 2)             AS ticket_promedio
+  FROM (SELECT v.venta_id,
+               v.fecha,
+               SUM(d.cantidad)                     AS piezas,
+               SUM(d.cantidad * d.precio_unitario) AS total
+          FROM venta         v
+          JOIN detalle_venta d ON d.venta_id = v.venta_id
+         WHERE v.estado <> 'CANCELADA'
+           AND v.fecha >= @desde AND v.fecha < @hasta
+         GROUP BY v.venta_id, v.fecha) t
+ GROUP BY DATE_FORMAT(t.fecha, '%Y-%m')
+ ORDER BY mes
+--------------
+
++---------+--------+--------+----------+-----------------+
+| mes     | ventas | piezas | importe  | ticket_promedio |
++---------+--------+--------+----------+-----------------+
+| 2026-06 |     10 |    175 | 19215.00 |         1921.50 |
+| 2026-07 |     10 |    143 | 22253.00 |         2225.30 |
+| 2026-08 |      9 |    147 | 20334.00 |         2259.33 |
+| 2026-09 |     10 |    190 | 21540.00 |         2154.00 |
+| 2026-10 |      9 |    150 | 17907.00 |         1989.67 |
+| 2026-11 |      9 |     89 | 13677.00 |         1519.67 |
++---------+--------+--------+----------+-----------------+
+6 rows in set (0.00 sec)
+
+--------------
+SELECT c.nombre                                                    AS categoria,
+       SUM(d.cantidad)                                             AS unidades,
+       SUM(d.cantidad * d.precio_unitario)                         AS ingreso,
+       SUM(d.cantidad * d.costo_unitario)                          AS costo,
+       SUM(d.cantidad * (d.precio_unitario - d.costo_unitario))    AS margen,
+       ROUND(SUM(d.cantidad * (d.precio_unitario - d.costo_unitario))
+             / SUM(d.cantidad * d.precio_unitario) * 100, 2)       AS margen_pct
+  FROM categoria     c
+  JOIN producto      p ON p.categoria_id = c.categoria_id
+  JOIN detalle_venta d ON d.producto_id  = p.producto_id
+  JOIN venta         v ON v.venta_id     = d.venta_id
+ WHERE v.estado <> 'CANCELADA'
+ GROUP BY c.categoria_id, c.nombre
+ ORDER BY margen DESC
+--------------
+
++--------------------------+----------+----------+----------+----------+------------+
+| categoria                | unidades | ingreso  | costo    | margen   | margen_pct |
++--------------------------+----------+----------+----------+----------+------------+
+| Pinturas                 |       87 | 43342.00 | 27744.00 | 15598.00 |      35.99 |
+| Material eléctrico       |      230 | 26346.00 | 16568.00 |  9778.00 |      37.11 |
+| Plomería                 |      181 | 13945.00 |  8038.00 |  5907.00 |      42.36 |
+| Herramienta eléctrica    |        9 | 10791.00 |  7100.00 |  3691.00 |      34.20 |
+| Tornillería y fijación   |      273 |  5491.00 |  2480.00 |  3011.00 |      54.84 |
+| Herramienta manual       |       36 |  6939.00 |  4146.00 |  2793.00 |      40.25 |
+| Seguridad industrial     |       68 |  5242.00 |  2616.00 |  2626.00 |      50.10 |
+| Jardinería               |       10 |  2830.00 |  1700.00 |  1130.00 |      39.93 |
++--------------------------+----------+----------+----------+----------+------------+
+8 rows in set (0.00 sec)
+
+--------------
+SET @producto_id = 16
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT m.movimiento_id,
+       m.fecha,
+       t.clave                                      AS tipo,
+       t.signo * m.cantidad                         AS efecto,
+       SUM(t.signo * m.cantidad)
+           OVER (ORDER BY m.fecha, m.movimiento_id) AS saldo,
+       m.venta_id,
+       CONCAT(e.nombre, ' ', e.apellido)            AS capturo,
+       m.observacion
+  FROM movimiento_inventario m
+  JOIN tipo_movimiento       t ON t.tipo_movimiento_id = m.tipo_movimiento_id
+  LEFT JOIN empleado         e ON e.empleado_id        = m.empleado_id
+ WHERE m.producto_id = @producto_id
+ ORDER BY m.fecha, m.movimiento_id
+--------------
+
++---------------+---------------------+--------------+--------+-------+----------+---------------------+-------------------------------------------+
+| movimiento_id | fecha               | tipo         | efecto | saldo | venta_id | capturo             | observacion                               |
++---------------+---------------------+--------------+--------+-------+----------+---------------------+-------------------------------------------+
+|            16 | 2026-05-25 08:00:00 | ENTRADA      |     80 |    80 |     NULL | Raúl Soto Medina    | Inventario inicial                        |
+|            40 | 2026-06-05 16:20:00 | SALIDA_VENTA |    -10 |    70 |        3 | NULL                | Salida por venta #3                       |
+|            54 | 2026-06-25 15:30:00 | SALIDA_VENTA |     -6 |    64 |        9 | NULL                | Salida por venta #9                       |
+|            60 | 2026-07-02 09:30:00 | SALIDA_VENTA |     -8 |    56 |       11 | NULL                | Salida por venta #11                      |
+|            77 | 2026-07-23 09:15:00 | SALIDA_VENTA |     -4 |    52 |       18 | NULL                | Salida por venta #18                      |
+|            89 | 2026-08-05 11:40:00 | SALIDA_VENTA |    -10 |    42 |       22 | NULL                | Salida por venta #22                      |
+|           109 | 2026-08-27 13:30:00 | SALIDA_VENTA |     -3 |    39 |       29 | NULL                | Salida por venta #29                      |
+|           110 | 2026-08-27 13:50:00 | DEVOLUCION   |      3 |    42 |       29 | Luis Gómez Arriaga  | Devolución por cancelación de venta #29   |
+|           123 | 2026-09-06 10:10:00 | SALIDA_VENTA |     -8 |    34 |       33 | NULL                | Salida por venta #33                      |
+|           136 | 2026-09-25 16:35:00 | SALIDA_VENTA |     -3 |    31 |       39 | NULL                | Salida por venta #39                      |
+|           158 | 2026-10-20 11:05:00 | SALIDA_VENTA |     -2 |    29 |       46 | NULL                | Salida por venta #46                      |
+|           168 | 2026-10-29 14:55:00 | SALIDA_VENTA |     -5 |    24 |       49 | NULL                | Salida por venta #49                      |
+|           185 | 2026-11-12 11:55:00 | SALIDA_VENTA |     -4 |    20 |       55 | NULL                | Salida por venta #55                      |
+|           191 | 2026-11-18 13:20:00 | SALIDA_VENTA |     -2 |    18 |       58 | NULL                | Salida por venta #58                      |
+|           194 | 2026-11-18 13:30:00 | DEVOLUCION   |      2 |    20 |       58 | Luis Gómez Arriaga  | Devolución por cancelación de venta #58   |
++---------------+---------------------+--------------+--------+-------+----------+---------------------+-------------------------------------------+
+15 rows in set (0.00 sec)
+
+Bye

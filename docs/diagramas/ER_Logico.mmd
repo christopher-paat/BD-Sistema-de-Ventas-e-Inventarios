@@ -1,0 +1,103 @@
+erDiagram
+    CATEGORIA        ||--o{ PRODUCTO              : "clasifica"
+    PRODUCTO         ||--o{ PRODUCTO_PROVEEDOR    : "es surtido por"
+    PROVEEDOR        ||--o{ PRODUCTO_PROVEEDOR    : "surte"
+    CLIENTE          ||--o{ VENTA                 : "realiza"
+    EMPLEADO         ||--o{ VENTA                 : "registra"
+    VENTA            ||--|{ DETALLE_VENTA         : "contiene"
+    PRODUCTO         ||--o{ DETALLE_VENTA         : "se vende en"
+    VENTA            ||--o{ PAGO                  : "se liquida con"
+    METODO_PAGO      ||--o{ PAGO                  : "clasifica"
+    PRODUCTO         ||--o{ MOVIMIENTO_INVENTARIO : "registra cambios en"
+    TIPO_MOVIMIENTO  ||--o{ MOVIMIENTO_INVENTARIO : "clasifica"
+    VENTA            |o--o{ MOVIMIENTO_INVENTARIO : "origina"
+    EMPLEADO         |o--o{ MOVIMIENTO_INVENTARIO : "captura"
+
+    CATEGORIA {
+        int    categoria_id PK
+        string nombre       UK
+        string descripcion
+    }
+    PRODUCTO {
+        int     producto_id  PK
+        string  sku          UK
+        string  nombre
+        int     categoria_id FK
+        decimal precio_venta
+        decimal costo
+        int     existencia   "derivado almacenado"
+        int     stock_minimo
+        bool    activo
+    }
+    PROVEEDOR {
+        int    proveedor_id PK
+        string rfc          UK
+        string razon_social
+        string telefono
+        string email
+    }
+    PRODUCTO_PROVEEDOR {
+        int     producto_id     PK, FK
+        int     proveedor_id    PK, FK
+        decimal costo_compra
+        string  clave_proveedor
+        bool    es_principal
+    }
+    CLIENTE {
+        int    cliente_id     PK
+        string rfc            UK "opcional"
+        string nombre
+        string apellido
+        string email          UK
+        string telefono
+        date   fecha_registro
+    }
+    EMPLEADO {
+        int    empleado_id PK
+        string nombre
+        string apellido
+        string puesto      "ADMIN | VENDEDOR | ALMACENISTA"
+        bool   activo
+    }
+    VENTA {
+        int      venta_id    PK
+        int      cliente_id  FK
+        int      empleado_id FK
+        datetime fecha
+        string   estado      "PENDIENTE | PAGADA | CANCELADA"
+    }
+    DETALLE_VENTA {
+        int     venta_id        PK, FK
+        int     producto_id     PK, FK
+        int     cantidad
+        decimal precio_unitario "histórico"
+        decimal costo_unitario  "histórico"
+    }
+    METODO_PAGO {
+        int    metodo_pago_id PK
+        string nombre         UK
+    }
+    PAGO {
+        int      pago_id        PK
+        int      venta_id       FK
+        int      metodo_pago_id FK
+        datetime fecha
+        decimal  monto
+        string   referencia
+    }
+    TIPO_MOVIMIENTO {
+        int    tipo_movimiento_id PK
+        string clave              UK
+        string descripcion
+        int    signo              "+1 | -1"
+    }
+    MOVIMIENTO_INVENTARIO {
+        int      movimiento_id      PK
+        int      producto_id        FK
+        int      tipo_movimiento_id FK
+        int      cantidad
+        datetime fecha
+        int      venta_id           FK "opcional"
+        int      empleado_id        FK "opcional"
+        string   observacion
+    }

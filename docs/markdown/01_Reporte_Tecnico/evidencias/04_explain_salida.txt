@@ -1,0 +1,460 @@
+--------------
+SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+ANALYZE TABLE producto, venta, detalle_venta, movimiento_inventario
+--------------
+
++--------------------------------------+---------+----------+----------+
+| Table                                | Op      | Msg_type | Msg_text |
++--------------------------------------+---------+----------+----------+
+| ventas_equipo5.producto              | analyze | status   | OK       |
+| ventas_equipo5.venta                 | analyze | status   | OK       |
+| ventas_equipo5.detalle_venta         | analyze | status   | OK       |
+| ventas_equipo5.movimiento_inventario | analyze | status   | OK       |
++--------------------------------------+---------+----------+----------+
+4 rows in set (0.02 sec)
+
+--------------
+SELECT 'ÍNDICE 1 · ANTES · consulta 1b (LIKE prefijo)' AS evidencia
+--------------
+
++--------------------------------------------------+
+| evidencia                                        |
++--------------------------------------------------+
+| ÍNDICE 1 · ANTES · consulta 1b (LIKE prefijo)    |
++--------------------------------------------------+
+1 row in set (0.00 sec)
+
+--------------
+EXPLAIN
+SELECT p.sku, p.nombre, p.precio_venta, p.existencia
+  FROM producto p
+ WHERE p.nombre LIKE 'Llave%'
+ ORDER BY p.nombre
+--------------
+
++----+-------------+-------+------------+------+---------------+------+---------+------+------+----------+-----------------------------+
+| id | select_type | table | partitions | type | possible_keys | key  | key_len | ref  | rows | filtered | Extra                       |
++----+-------------+-------+------------+------+---------------+------+---------+------+------+----------+-----------------------------+
+|  1 | SIMPLE      | p     | NULL       | ALL  | NULL          | NULL | NULL    | NULL | 3030 |    11.11 | Using where; Using filesort |
++----+-------------+-------+------------+------+---------------+------+---------+------+------+----------+-----------------------------+
+1 row in set, 1 warning (0.00 sec)
+
+--------------
+SELECT 'ÍNDICE 1 · ANTES · consulta 1 paginada (primeros 20 por nombre)' AS evidencia
+--------------
+
++--------------------------------------------------------------------+
+| evidencia                                                          |
++--------------------------------------------------------------------+
+| ÍNDICE 1 · ANTES · consulta 1 paginada (primeros 20 por nombre)    |
++--------------------------------------------------------------------+
+1 row in set (0.00 sec)
+
+--------------
+EXPLAIN
+SELECT p.sku, p.nombre, p.precio_venta, p.existencia
+  FROM producto p
+ ORDER BY p.nombre
+ LIMIT 20
+--------------
+
++----+-------------+-------+------------+------+---------------+------+---------+------+------+----------+----------------+
+| id | select_type | table | partitions | type | possible_keys | key  | key_len | ref  | rows | filtered | Extra          |
++----+-------------+-------+------------+------+---------------+------+---------+------+------+----------+----------------+
+|  1 | SIMPLE      | p     | NULL       | ALL  | NULL          | NULL | NULL    | NULL | 3030 |   100.00 | Using filesort |
++----+-------------+-------+------------+------+---------------+------+---------+------+------+----------+----------------+
+1 row in set, 1 warning (0.00 sec)
+
+--------------
+CREATE INDEX idx_producto_nombre ON producto (nombre)
+--------------
+
+Query OK, 0 rows affected (0.04 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+--------------
+ANALYZE TABLE producto
+--------------
+
++-------------------------+---------+----------+----------+
+| Table                   | Op      | Msg_type | Msg_text |
++-------------------------+---------+----------+----------+
+| ventas_equipo5.producto | analyze | status   | OK       |
++-------------------------+---------+----------+----------+
+1 row in set (0.00 sec)
+
+--------------
+SELECT 'ÍNDICE 1 · DESPUÉS · consulta 1b (LIKE prefijo)' AS evidencia
+--------------
+
++-----------------------------------------------------+
+| evidencia                                           |
++-----------------------------------------------------+
+| ÍNDICE 1 · DESPUÉS · consulta 1b (LIKE prefijo)     |
++-----------------------------------------------------+
+1 row in set (0.00 sec)
+
+--------------
+EXPLAIN
+SELECT p.sku, p.nombre, p.precio_venta, p.existencia
+  FROM producto p
+ WHERE p.nombre LIKE 'Llave%'
+ ORDER BY p.nombre
+--------------
+
++----+-------------+-------+------------+-------+---------------------+---------------------+---------+------+------+----------+-----------------------+
+| id | select_type | table | partitions | type  | possible_keys       | key                 | key_len | ref  | rows | filtered | Extra                 |
++----+-------------+-------+------------+-------+---------------------+---------------------+---------+------+------+----------+-----------------------+
+|  1 | SIMPLE      | p     | NULL       | range | idx_producto_nombre | idx_producto_nombre | 482     | NULL |  152 |   100.00 | Using index condition |
++----+-------------+-------+------------+-------+---------------------+---------------------+---------+------+------+----------+-----------------------+
+1 row in set, 1 warning (0.00 sec)
+
+--------------
+SELECT 'ÍNDICE 1 · DESPUÉS · consulta 1 paginada (primeros 20 por nombre)' AS evidencia
+--------------
+
++-----------------------------------------------------------------------+
+| evidencia                                                             |
++-----------------------------------------------------------------------+
+| ÍNDICE 1 · DESPUÉS · consulta 1 paginada (primeros 20 por nombre)     |
++-----------------------------------------------------------------------+
+1 row in set (0.00 sec)
+
+--------------
+EXPLAIN
+SELECT p.sku, p.nombre, p.precio_venta, p.existencia
+  FROM producto p
+ ORDER BY p.nombre
+ LIMIT 20
+--------------
+
++----+-------------+-------+------------+------+---------------+------+---------+------+------+----------+----------------+
+| id | select_type | table | partitions | type | possible_keys | key  | key_len | ref  | rows | filtered | Extra          |
++----+-------------+-------+------------+------+---------------+------+---------+------+------+----------+----------------+
+|  1 | SIMPLE      | p     | NULL       | ALL  | NULL          | NULL | NULL    | NULL | 3030 |   100.00 | Using filesort |
++----+-------------+-------+------------+------+---------------+------+---------+------+------+----------+----------------+
+1 row in set, 1 warning (0.00 sec)
+
+--------------
+SELECT 'ÍNDICE 2 · ANTES · consulta 9 (ventas mensuales jun–nov 2026)' AS evidencia
+--------------
+
++--------------------------------------------------------------------+
+| evidencia                                                          |
++--------------------------------------------------------------------+
+| ÍNDICE 2 · ANTES · consulta 9 (ventas mensuales jun–nov 2026)      |
++--------------------------------------------------------------------+
+1 row in set (0.00 sec)
+
+--------------
+EXPLAIN
+SELECT DATE_FORMAT(t.fecha, '%Y-%m') AS mes, COUNT(*) AS ventas, SUM(t.total) AS importe
+  FROM (SELECT v.venta_id, v.fecha, SUM(d.cantidad * d.precio_unitario) AS total
+          FROM venta v
+          JOIN detalle_venta d ON d.venta_id = v.venta_id
+         WHERE v.estado <> 'CANCELADA'
+           AND v.fecha >= '2026-06-01' AND v.fecha < '2026-12-01'
+         GROUP BY v.venta_id, v.fecha) t
+ GROUP BY DATE_FORMAT(t.fecha, '%Y-%m')
+--------------
+
++----+-------------+------------+------------+------+---------------+---------+---------+---------------------------+-------+----------+------------------------------+
+| id | select_type | table      | partitions | type | possible_keys | key     | key_len | ref                       | rows  | filtered | Extra                        |
++----+-------------+------------+------------+------+---------------+---------+---------+---------------------------+-------+----------+------------------------------+
+|  1 | PRIMARY     | <derived2> | NULL       | ALL  | NULL          | NULL    | NULL    | NULL                      |  3512 |   100.00 | Using temporary              |
+|  2 | DERIVED     | v          | NULL       | ALL  | PRIMARY       | NULL    | NULL    | NULL                      | 19809 |    10.00 | Using where; Using temporary |
+|  2 | DERIVED     | d          | NULL       | ref  | PRIMARY       | PRIMARY | 4       | ventas_equipo5.v.venta_id |     1 |   100.00 | NULL                         |
++----+-------------+------------+------------+------+---------------+---------+---------+---------------------------+-------+----------+------------------------------+
+3 rows in set, 1 warning (0.00 sec)
+
+--------------
+CREATE INDEX idx_venta_fecha_estado ON venta (fecha, estado)
+--------------
+
+Query OK, 0 rows affected (0.05 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+--------------
+ANALYZE TABLE venta
+--------------
+
++----------------------+---------+----------+----------+
+| Table                | Op      | Msg_type | Msg_text |
++----------------------+---------+----------+----------+
+| ventas_equipo5.venta | analyze | status   | OK       |
++----------------------+---------+----------+----------+
+1 row in set (0.01 sec)
+
+--------------
+SELECT 'ÍNDICE 2 · DESPUÉS · consulta 9 (ventas mensuales jun–nov 2026)' AS evidencia
+--------------
+
++-----------------------------------------------------------------------+
+| evidencia                                                             |
++-----------------------------------------------------------------------+
+| ÍNDICE 2 · DESPUÉS · consulta 9 (ventas mensuales jun–nov 2026)       |
++-----------------------------------------------------------------------+
+1 row in set (0.00 sec)
+
+--------------
+EXPLAIN
+SELECT DATE_FORMAT(t.fecha, '%Y-%m') AS mes, COUNT(*) AS ventas, SUM(t.total) AS importe
+  FROM (SELECT v.venta_id, v.fecha, SUM(d.cantidad * d.precio_unitario) AS total
+          FROM venta v
+          JOIN detalle_venta d ON d.venta_id = v.venta_id
+         WHERE v.estado <> 'CANCELADA'
+           AND v.fecha >= '2026-06-01' AND v.fecha < '2026-12-01'
+         GROUP BY v.venta_id, v.fecha) t
+ GROUP BY DATE_FORMAT(t.fecha, '%Y-%m')
+--------------
+
++----+-------------+------------+------------+-------+--------------------------------+------------------------+---------+---------------------------+------+----------+-------------------------------------------+
+| id | select_type | table      | partitions | type  | possible_keys                  | key                    | key_len | ref                       | rows | filtered | Extra                                     |
++----+-------------+------------+------------+-------+--------------------------------+------------------------+---------+---------------------------+------+----------+-------------------------------------------+
+|  1 | PRIMARY     | <derived2> | NULL       | ALL   | NULL                           | NULL                   | NULL    | NULL                      | 7316 |   100.00 | Using temporary                           |
+|  2 | DERIVED     | v          | NULL       | range | PRIMARY,idx_venta_fecha_estado | idx_venta_fecha_estado | 5       | NULL                      | 4584 |    90.00 | Using where; Using index; Using temporary |
+|  2 | DERIVED     | d          | NULL       | ref   | PRIMARY                        | PRIMARY                | 4       | ventas_equipo5.v.venta_id |    1 |   100.00 | NULL                                      |
++----+-------------+------------+------------+-------+--------------------------------+------------------------+---------+---------------------------+------+----------+-------------------------------------------+
+3 rows in set, 1 warning (0.00 sec)
+
+--------------
+SELECT 'ÍNDICE 3 · ANTES · kárdex de ME-004 desde 2026-09-01' AS evidencia
+--------------
+
++----------------------------------------------------------+
+| evidencia                                                |
++----------------------------------------------------------+
+| ÍNDICE 3 · ANTES · kárdex de ME-004 desde 2026-09-01     |
++----------------------------------------------------------+
+1 row in set (0.00 sec)
+
+--------------
+EXPLAIN
+SELECT m.movimiento_id, m.fecha, m.tipo_movimiento_id, m.cantidad
+  FROM movimiento_inventario m
+ WHERE m.producto_id = 16
+   AND m.fecha >= '2026-09-01'
+ ORDER BY m.fecha
+--------------
+
++----+-------------+-------+------------+------+-----------------+-----------------+---------+-------+------+----------+-----------------------------+
+| id | select_type | table | partitions | type | possible_keys   | key             | key_len | ref   | rows | filtered | Extra                       |
++----+-------------+-------+------------+------+-----------------+-----------------+---------+-------+------+----------+-----------------------------+
+|  1 | SIMPLE      | m     | NULL       | ref  | fk_mov_producto | fk_mov_producto | 4       | const |   15 |    33.33 | Using where; Using filesort |
++----+-------------+-------+------------+------+-----------------+-----------------+---------+-------+------+----------+-----------------------------+
+1 row in set, 1 warning (0.00 sec)
+
+--------------
+CREATE INDEX idx_mov_producto_fecha ON movimiento_inventario (producto_id, fecha)
+--------------
+
+Query OK, 0 rows affected (0.06 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+--------------
+ANALYZE TABLE movimiento_inventario
+--------------
+
++--------------------------------------+---------+----------+----------+
+| Table                                | Op      | Msg_type | Msg_text |
++--------------------------------------+---------+----------+----------+
+| ventas_equipo5.movimiento_inventario | analyze | status   | OK       |
++--------------------------------------+---------+----------+----------+
+1 row in set (0.01 sec)
+
+--------------
+SELECT 'ÍNDICE 3 · DESPUÉS · kárdex de ME-004 desde 2026-09-01' AS evidencia
+--------------
+
++-------------------------------------------------------------+
+| evidencia                                                   |
++-------------------------------------------------------------+
+| ÍNDICE 3 · DESPUÉS · kárdex de ME-004 desde 2026-09-01      |
++-------------------------------------------------------------+
+1 row in set (0.00 sec)
+
+--------------
+EXPLAIN
+SELECT m.movimiento_id, m.fecha, m.tipo_movimiento_id, m.cantidad
+  FROM movimiento_inventario m
+ WHERE m.producto_id = 16
+   AND m.fecha >= '2026-09-01'
+ ORDER BY m.fecha
+--------------
+
++----+-------------+-------+------------+-------+------------------------+------------------------+---------+------+------+----------+-----------------------+
+| id | select_type | table | partitions | type  | possible_keys          | key                    | key_len | ref  | rows | filtered | Extra                 |
++----+-------------+-------+------------+-------+------------------------+------------------------+---------+------+------+----------+-----------------------+
+|  1 | SIMPLE      | m     | NULL       | range | idx_mov_producto_fecha | idx_mov_producto_fecha | 9       | NULL |    7 |   100.00 | Using index condition |
++----+-------------+-------+------------+-------+------------------------+------------------------+---------+------+------+----------+-----------------------+
+1 row in set, 1 warning (0.00 sec)
+
+--------------
+SELECT 'ÍNDICE 4 · ANTES · consulta 6 (más vendidos)' AS evidencia
+--------------
+
++--------------------------------------------------+
+| evidencia                                        |
++--------------------------------------------------+
+| ÍNDICE 4 · ANTES · consulta 6 (más vendidos)     |
++--------------------------------------------------+
+1 row in set (0.00 sec)
+
+--------------
+EXPLAIN
+SELECT p.sku, p.nombre, SUM(d.cantidad) AS unidades, SUM(d.cantidad * d.precio_unitario) AS importe
+  FROM detalle_venta d
+  JOIN venta    v ON v.venta_id    = d.venta_id
+  JOIN producto p ON p.producto_id = d.producto_id
+ WHERE v.estado <> 'CANCELADA'
+ GROUP BY p.producto_id, p.sku, p.nombre
+ ORDER BY unidades DESC
+ LIMIT 10
+--------------
+
++----+-------------+-------+------------+--------+-----------------------------+------------------------+---------+------------------------------+-------+----------+-----------------------------------------------------------+
+| id | select_type | table | partitions | type   | possible_keys               | key                    | key_len | ref                          | rows  | filtered | Extra                                                     |
++----+-------------+-------+------------+--------+-----------------------------+------------------------+---------+------------------------------+-------+----------+-----------------------------------------------------------+
+|  1 | SIMPLE      | v     | NULL       | index  | PRIMARY                     | idx_venta_fecha_estado | 47      | NULL                         | 20313 |    90.00 | Using where; Using index; Using temporary; Using filesort |
+|  1 | SIMPLE      | d     | NULL       | ref    | PRIMARY,fk_detalle_producto | PRIMARY                | 4       | ventas_equipo5.v.venta_id    |     1 |   100.00 | NULL                                                      |
+|  1 | SIMPLE      | p     | NULL       | eq_ref | PRIMARY                     | PRIMARY                | 4       | ventas_equipo5.d.producto_id |     1 |   100.00 | NULL                                                      |
++----+-------------+-------+------------+--------+-----------------------------+------------------------+---------+------------------------------+-------+----------+-----------------------------------------------------------+
+3 rows in set, 1 warning (0.00 sec)
+
+--------------
+SELECT 'ÍNDICE 4 · ANTES · consulta 8 (sin ventas, LEFT JOIN)' AS evidencia
+--------------
+
++----------------------------------------------------------+
+| evidencia                                                |
++----------------------------------------------------------+
+| ÍNDICE 4 · ANTES · consulta 8 (sin ventas, LEFT JOIN)    |
++----------------------------------------------------------+
+1 row in set (0.00 sec)
+
+--------------
+EXPLAIN
+SELECT p.sku, p.nombre
+  FROM producto p
+  LEFT JOIN (detalle_venta d
+             JOIN venta v ON v.venta_id = d.venta_id AND v.estado <> 'CANCELADA')
+         ON d.producto_id = p.producto_id
+ WHERE d.producto_id IS NULL
+--------------
+
++----+-------------+-------+------------+--------+-----------------------------+---------------------+---------+------------------------------+------+----------+--------------------------+
+| id | select_type | table | partitions | type   | possible_keys               | key                 | key_len | ref                          | rows | filtered | Extra                    |
++----+-------------+-------+------------+--------+-----------------------------+---------------------+---------+------------------------------+------+----------+--------------------------+
+|  1 | SIMPLE      | p     | NULL       | ALL    | NULL                        | NULL                | NULL    | NULL                         | 3030 |   100.00 | NULL                     |
+|  1 | SIMPLE      | d     | NULL       | ref    | PRIMARY,fk_detalle_producto | fk_detalle_producto | 4       | ventas_equipo5.p.producto_id |   12 |   100.00 | Using where; Using index |
+|  1 | SIMPLE      | v     | NULL       | eq_ref | PRIMARY                     | PRIMARY             | 4       | ventas_equipo5.d.venta_id    |    1 |   100.00 | Using where              |
++----+-------------+-------+------------+--------+-----------------------------+---------------------+---------+------------------------------+------+----------+--------------------------+
+3 rows in set, 1 warning (0.00 sec)
+
+--------------
+CREATE INDEX idx_detalle_producto_cubriente ON detalle_venta (producto_id, cantidad, precio_unitario)
+--------------
+
+Query OK, 0 rows affected (0.07 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+--------------
+ANALYZE TABLE detalle_venta
+--------------
+
++------------------------------+---------+----------+----------+
+| Table                        | Op      | Msg_type | Msg_text |
++------------------------------+---------+----------+----------+
+| ventas_equipo5.detalle_venta | analyze | status   | OK       |
++------------------------------+---------+----------+----------+
+1 row in set (0.00 sec)
+
+--------------
+SELECT 'ÍNDICE 4 · DESPUÉS · consulta 6 (más vendidos)' AS evidencia
+--------------
+
++-----------------------------------------------------+
+| evidencia                                           |
++-----------------------------------------------------+
+| ÍNDICE 4 · DESPUÉS · consulta 6 (más vendidos)      |
++-----------------------------------------------------+
+1 row in set (0.00 sec)
+
+--------------
+EXPLAIN
+SELECT p.sku, p.nombre, SUM(d.cantidad) AS unidades, SUM(d.cantidad * d.precio_unitario) AS importe
+  FROM detalle_venta d
+  JOIN venta    v ON v.venta_id    = d.venta_id
+  JOIN producto p ON p.producto_id = d.producto_id
+ WHERE v.estado <> 'CANCELADA'
+ GROUP BY p.producto_id, p.sku, p.nombre
+ ORDER BY unidades DESC
+ LIMIT 10
+--------------
+
++----+-------------+-------+------------+--------+----------------------------------------+--------------------------------+---------+------------------------------+------+----------+---------------------------------+
+| id | select_type | table | partitions | type   | possible_keys                          | key                            | key_len | ref                          | rows | filtered | Extra                           |
++----+-------------+-------+------------+--------+----------------------------------------+--------------------------------+---------+------------------------------+------+----------+---------------------------------+
+|  1 | SIMPLE      | p     | NULL       | ALL    | PRIMARY                                | NULL                           | NULL    | NULL                         | 3030 |   100.00 | Using temporary; Using filesort |
+|  1 | SIMPLE      | d     | NULL       | ref    | PRIMARY,idx_detalle_producto_cubriente | idx_detalle_producto_cubriente | 4       | ventas_equipo5.p.producto_id |   13 |   100.00 | Using index                     |
+|  1 | SIMPLE      | v     | NULL       | eq_ref | PRIMARY                                | PRIMARY                        | 4       | ventas_equipo5.d.venta_id    |    1 |    90.00 | Using where                     |
++----+-------------+-------+------------+--------+----------------------------------------+--------------------------------+---------+------------------------------+------+----------+---------------------------------+
+3 rows in set, 1 warning (0.00 sec)
+
+--------------
+SELECT 'ÍNDICE 4 · DESPUÉS · consulta 8 (sin ventas, LEFT JOIN)' AS evidencia
+--------------
+
++-------------------------------------------------------------+
+| evidencia                                                   |
++-------------------------------------------------------------+
+| ÍNDICE 4 · DESPUÉS · consulta 8 (sin ventas, LEFT JOIN)     |
++-------------------------------------------------------------+
+1 row in set (0.00 sec)
+
+--------------
+EXPLAIN
+SELECT p.sku, p.nombre
+  FROM producto p
+  LEFT JOIN (detalle_venta d
+             JOIN venta v ON v.venta_id = d.venta_id AND v.estado <> 'CANCELADA')
+         ON d.producto_id = p.producto_id
+ WHERE d.producto_id IS NULL
+--------------
+
++----+-------------+-------+------------+--------+----------------------------------------+--------------------------------+---------+------------------------------+------+----------+--------------------------+
+| id | select_type | table | partitions | type   | possible_keys                          | key                            | key_len | ref                          | rows | filtered | Extra                    |
++----+-------------+-------+------------+--------+----------------------------------------+--------------------------------+---------+------------------------------+------+----------+--------------------------+
+|  1 | SIMPLE      | p     | NULL       | ALL    | NULL                                   | NULL                           | NULL    | NULL                         | 3030 |   100.00 | NULL                     |
+|  1 | SIMPLE      | d     | NULL       | ref    | PRIMARY,idx_detalle_producto_cubriente | idx_detalle_producto_cubriente | 4       | ventas_equipo5.p.producto_id |   13 |   100.00 | Using where; Using index |
+|  1 | SIMPLE      | v     | NULL       | eq_ref | PRIMARY                                | PRIMARY                        | 4       | ventas_equipo5.d.venta_id    |    1 |   100.00 | Using where              |
++----+-------------+-------+------------+--------+----------------------------------------+--------------------------------+---------+------------------------------+------+----------+--------------------------+
+3 rows in set, 1 warning (0.00 sec)
+
+--------------
+SELECT TABLE_NAME AS tabla,
+       INDEX_NAME AS indice,
+       GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX SEPARATOR ', ') AS columnas
+  FROM information_schema.STATISTICS
+ WHERE TABLE_SCHEMA = 'ventas_equipo5'
+   AND INDEX_NAME LIKE 'idx\_%'
+ GROUP BY TABLE_NAME, INDEX_NAME
+ ORDER BY TABLE_NAME
+--------------
+
++-----------------------+--------------------------------+----------------------------------------+
+| tabla                 | indice                         | columnas                               |
++-----------------------+--------------------------------+----------------------------------------+
+| detalle_venta         | idx_detalle_producto_cubriente | producto_id, cantidad, precio_unitario |
+| movimiento_inventario | idx_mov_producto_fecha         | producto_id, fecha                     |
+| producto              | idx_producto_nombre            | nombre                                 |
+| venta                 | idx_venta_fecha_estado         | fecha, estado                          |
++-----------------------+--------------------------------+----------------------------------------+
+4 rows in set (0.00 sec)
+
+Bye

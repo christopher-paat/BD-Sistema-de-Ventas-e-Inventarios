@@ -1,0 +1,718 @@
+--------------
+SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+DROP PROCEDURE IF EXISTS demo_intentar
+--------------
+
+Query OK, 0 rows affected, 1 warning (0.00 sec)
+
+--------------
+CREATE PROCEDURE demo_intentar(IN p_regla VARCHAR(80), IN p_sql TEXT)
+BEGIN
+    DECLARE v_code INT  DEFAULT NULL;
+    DECLARE v_msg  TEXT DEFAULT NULL;
+    BEGIN
+        DECLARE CONTINUE HANDLER FOR SQLEXCEPTION
+            GET DIAGNOSTICS CONDITION 1 v_code = MYSQL_ERRNO, v_msg = MESSAGE_TEXT;
+        SET @demo_sql = p_sql;
+        PREPARE s FROM @demo_sql;
+        EXECUTE s;
+        DEALLOCATE PREPARE s;
+    END;
+    SELECT p_regla                                               AS intento,
+           IF(v_code IS NULL, 'ACEPTADO (revisar)', 'RECHAZADO') AS resultado,
+           v_code                                                AS error,
+           v_msg                                                 AS mensaje;
+END
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT '1. Catálogo y proveedor nuevos' AS paso
+--------------
+
++---------------------------------+
+| paso                            |
++---------------------------------+
+| 1. Catálogo y proveedor nuevos  |
++---------------------------------+
+1 row in set (0.00 sec)
+
+--------------
+INSERT INTO categoria (nombre, descripcion)
+VALUES ('Adhesivos y selladores', 'Pegamentos, silicones y espumas')
+--------------
+
+Query OK, 1 row affected (0.01 sec)
+
+--------------
+SET @cat = LAST_INSERT_ID()
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO producto (sku, nombre, categoria_id, precio_venta, costo, stock_minimo) VALUES
+('AS-001', 'Silicón transparente 280 ml',   @cat,  89.00, 48.00, 10),
+('AS-002', 'Pegamento de contacto 1 L',     @cat, 199.00, 115.00, 5),
+('AS-003', 'Espuma de poliuretano 750 ml',  @cat, 169.00, 98.00, 5)
+--------------
+
+Query OK, 3 rows affected (0.00 sec)
+Records: 3  Duplicates: 0  Warnings: 0
+
+--------------
+SET @p1 = (SELECT producto_id FROM producto WHERE sku = 'AS-001')
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET @p2 = (SELECT producto_id FROM producto WHERE sku = 'AS-002')
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SET @p3 = (SELECT producto_id FROM producto WHERE sku = 'AS-003')
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO proveedor (rfc, razon_social, telefono, email)
+VALUES ('ADH160910YZ3', 'Adhesivos Industriales del Golfo, S.A. de C.V.', '229 310 4545', 'ventas@adhgolfo.example.com')
+--------------
+
+Query OK, 1 row affected (0.00 sec)
+
+--------------
+SET @prov = LAST_INSERT_ID()
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO producto_proveedor (producto_id, proveedor_id, costo_compra, clave_proveedor, es_principal) VALUES
+(@p1, @prov,  48.00, 'AIG-SIL280', 1),
+(@p2, @prov, 115.00, 'AIG-PC1L',   1),
+(@p3, @prov,  98.00, 'AIG-ESP750', 1)
+--------------
+
+Query OK, 3 rows affected (0.01 sec)
+Records: 3  Duplicates: 0  Warnings: 0
+
+--------------
+SELECT p.sku, p.nombre, c.nombre AS categoria, p.precio_venta, p.costo, p.existencia,
+       pr.razon_social AS proveedor_principal
+  FROM producto p
+  JOIN categoria c           ON c.categoria_id = p.categoria_id
+  JOIN producto_proveedor pp ON pp.producto_id = p.producto_id AND pp.es_principal = 1
+  JOIN proveedor pr          ON pr.proveedor_id = pp.proveedor_id
+ WHERE p.categoria_id = @cat
+--------------
+
++--------+------------------------------+------------------------+--------------+--------+------------+------------------------------------------------+
+| sku    | nombre                       | categoria              | precio_venta | costo  | existencia | proveedor_principal                            |
++--------+------------------------------+------------------------+--------------+--------+------------+------------------------------------------------+
+| AS-001 | Silicón transparente 280 ml  | Adhesivos y selladores |        89.00 |  48.00 |          0 | Adhesivos Industriales del Golfo, S.A. de C.V. |
+| AS-002 | Pegamento de contacto 1 L    | Adhesivos y selladores |       199.00 | 115.00 |          0 | Adhesivos Industriales del Golfo, S.A. de C.V. |
+| AS-003 | Espuma de poliuretano 750 ml | Adhesivos y selladores |       169.00 |  98.00 |          0 | Adhesivos Industriales del Golfo, S.A. de C.V. |
++--------+------------------------------+------------------------+--------------+--------+------------+------------------------------------------------+
+3 rows in set (0.00 sec)
+
+--------------
+SELECT '2. Inventario inicial' AS paso
+--------------
+
++-----------------------+
+| paso                  |
++-----------------------+
+| 2. Inventario inicial |
++-----------------------+
+1 row in set (0.00 sec)
+
+--------------
+INSERT INTO movimiento_inventario (producto_id, tipo_movimiento_id, cantidad, empleado_id, observacion) VALUES
+(@p1, 1, 40, 4, 'Demo: inventario inicial'),
+(@p2, 1, 12, 4, 'Demo: inventario inicial'),
+(@p3, 1, 15, 4, 'Demo: inventario inicial')
+--------------
+
+Query OK, 3 rows affected (0.00 sec)
+Records: 3  Duplicates: 0  Warnings: 0
+
+--------------
+SELECT sku, nombre, existencia, stock_minimo, bajo_umbral
+  FROM v_existencias WHERE producto_id IN (@p1, @p2, @p3)
+--------------
+
++--------+------------------------------+------------+--------------+-------------+
+| sku    | nombre                       | existencia | stock_minimo | bajo_umbral |
++--------+------------------------------+------------+--------------+-------------+
+| AS-001 | Silicón transparente 280 ml  |         40 |           10 |           0 |
+| AS-002 | Pegamento de contacto 1 L    |         12 |            5 |           0 |
+| AS-003 | Espuma de poliuretano 750 ml |         15 |            5 |           0 |
++--------+------------------------------+------------+--------------+-------------+
+3 rows in set (0.00 sec)
+
+--------------
+SELECT '3. Venta con varios productos' AS paso
+--------------
+
++-------------------------------+
+| paso                          |
++-------------------------------+
+| 3. Venta con varios productos |
++-------------------------------+
+1 row in set (0.00 sec)
+
+--------------
+CALL registrar_venta(2, 2, NULL,
+     CONCAT('[{"producto_id":', @p1, ',"cantidad":12},',
+             '{"producto_id":', @p2, ',"cantidad":8},',
+             '{"producto_id":', @p3, ',"cantidad":4},',
+             '{"producto_id":1,"cantidad":2}]'),
+     @venta)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT @venta AS venta_registrada
+--------------
+
++------------------+
+| venta_registrada |
++------------------+
+|               61 |
++------------------+
+1 row in set (0.00 sec)
+
+--------------
+SELECT d.venta_id, p.sku, p.nombre, d.cantidad, d.precio_unitario, d.costo_unitario,
+       d.cantidad * d.precio_unitario AS subtotal
+  FROM detalle_venta d
+  JOIN producto p ON p.producto_id = d.producto_id
+ WHERE d.venta_id = @venta
+--------------
+
++----------+--------+------------------------------+----------+-----------------+----------------+----------+
+| venta_id | sku    | nombre                       | cantidad | precio_unitario | costo_unitario | subtotal |
++----------+--------+------------------------------+----------+-----------------+----------------+----------+
+|       61 | HM-001 | Martillo de uña 16 oz        |        2 |          165.00 |          95.00 |   330.00 |
+|       61 | AS-001 | Silicón transparente 280 ml  |       12 |           89.00 |          48.00 |  1068.00 |
+|       61 | AS-002 | Pegamento de contacto 1 L    |        8 |          199.00 |         115.00 |  1592.00 |
+|       61 | AS-003 | Espuma de poliuretano 750 ml |        4 |          169.00 |          98.00 |   676.00 |
++----------+--------+------------------------------+----------+-----------------+----------------+----------+
+4 rows in set (0.00 sec)
+
+--------------
+SELECT '4. Pagos' AS paso
+--------------
+
++----------+
+| paso     |
++----------+
+| 4. Pagos |
++----------+
+1 row in set (0.00 sec)
+
+--------------
+INSERT INTO pago (venta_id, metodo_pago_id, monto, referencia)
+VALUES (@venta, 4, ROUND(fn_total_venta(@venta) * 0.5, 2), 'DEMO-ANTICIPO')
+--------------
+
+Query OK, 1 row affected (0.01 sec)
+
+--------------
+SELECT venta_id, estado, total, pagado, saldo FROM v_venta_saldos WHERE venta_id = @venta
+--------------
+
++----------+-----------+---------+---------+---------+
+| venta_id | estado    | total   | pagado  | saldo   |
++----------+-----------+---------+---------+---------+
+|       61 | PENDIENTE | 3666.00 | 1833.00 | 1833.00 |
++----------+-----------+---------+---------+---------+
+1 row in set (0.00 sec)
+
+--------------
+INSERT INTO pago (venta_id, metodo_pago_id, monto, referencia)
+VALUES (@venta, 1, fn_total_venta(@venta) - fn_pagado_venta(@venta), NULL)
+--------------
+
+Query OK, 1 row affected (0.00 sec)
+
+--------------
+SELECT venta_id, estado, total, pagado, saldo FROM v_venta_saldos WHERE venta_id = @venta
+--------------
+
++----------+--------+---------+---------+-------+
+| venta_id | estado | total   | pagado  | saldo |
++----------+--------+---------+---------+-------+
+|       61 | PAGADA | 3666.00 | 3666.00 |  0.00 |
++----------+--------+---------+---------+-------+
+1 row in set (0.00 sec)
+
+--------------
+SELECT '5. Verificaciones' AS paso
+--------------
+
++-------------------+
+| paso              |
++-------------------+
+| 5. Verificaciones |
++-------------------+
+1 row in set (0.00 sec)
+
+--------------
+SELECT m.movimiento_id, m.fecha, t.clave AS tipo, p.sku, m.cantidad, m.venta_id, m.observacion
+  FROM movimiento_inventario m
+  JOIN tipo_movimiento t ON t.tipo_movimiento_id = m.tipo_movimiento_id
+  JOIN producto        p ON p.producto_id        = m.producto_id
+ WHERE m.venta_id = @venta
+--------------
+
++---------------+---------------------+--------------+--------+----------+----------+----------------------+
+| movimiento_id | fecha               | tipo         | sku    | cantidad | venta_id | observacion          |
++---------------+---------------------+--------------+--------+----------+----------+----------------------+
+|           203 | 2026-12-01 23:08:27 | SALIDA_VENTA | AS-001 |       12 |       61 | Salida por venta #61 |
+|           204 | 2026-12-01 23:08:27 | SALIDA_VENTA | AS-002 |        8 |       61 | Salida por venta #61 |
+|           205 | 2026-12-01 23:08:27 | SALIDA_VENTA | AS-003 |        4 |       61 | Salida por venta #61 |
+|           206 | 2026-12-01 23:08:27 | SALIDA_VENTA | HM-001 |        2 |       61 | Salida por venta #61 |
++---------------+---------------------+--------------+--------+----------+----------+----------------------+
+4 rows in set (0.00 sec)
+
+--------------
+SELECT sku, nombre, existencia, stock_minimo, bajo_umbral
+  FROM v_existencias WHERE producto_id IN (@p1, @p2, @p3)
+--------------
+
++--------+------------------------------+------------+--------------+-------------+
+| sku    | nombre                       | existencia | stock_minimo | bajo_umbral |
++--------+------------------------------+------------+--------------+-------------+
+| AS-001 | Silicón transparente 280 ml  |         28 |           10 |           0 |
+| AS-002 | Pegamento de contacto 1 L    |          4 |            5 |           1 |
+| AS-003 | Espuma de poliuretano 750 ml |         11 |            5 |           0 |
++--------+------------------------------+------------+--------------+-------------+
+3 rows in set (0.00 sec)
+
+--------------
+UPDATE producto SET precio_venta = 99.00 WHERE producto_id = @p1
+--------------
+
+Query OK, 1 row affected (0.00 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+--------------
+SELECT p.sku, p.precio_venta AS precio_catalogo_hoy, d.precio_unitario AS precio_en_la_venta
+  FROM detalle_venta d JOIN producto p ON p.producto_id = d.producto_id
+ WHERE d.venta_id = @venta AND d.producto_id = @p1
+--------------
+
++--------+---------------------+--------------------+
+| sku    | precio_catalogo_hoy | precio_en_la_venta |
++--------+---------------------+--------------------+
+| AS-001 |               99.00 |              89.00 |
++--------+---------------------+--------------------+
+1 row in set (0.00 sec)
+
+--------------
+SELECT COUNT(*) AS productos, SUM(diferencia <> 0) AS con_diferencia
+  FROM v_conciliacion_inventario
+--------------
+
++-----------+----------------+
+| productos | con_diferencia |
++-----------+----------------+
+|        33 |              0 |
++-----------+----------------+
+1 row in set (0.00 sec)
+
+--------------
+SELECT c.nombre AS categoria,
+       SUM(d.cantidad * d.precio_unitario)                       AS ingreso,
+       SUM(d.cantidad * (d.precio_unitario - d.costo_unitario))  AS margen
+  FROM categoria c
+  JOIN producto      p ON p.categoria_id = c.categoria_id
+  JOIN detalle_venta d ON d.producto_id  = p.producto_id
+  JOIN venta         v ON v.venta_id     = d.venta_id
+ WHERE v.estado <> 'CANCELADA' AND c.categoria_id = @cat
+ GROUP BY c.categoria_id, c.nombre
+--------------
+
++------------------------+---------+---------+
+| categoria              | ingreso | margen  |
++------------------------+---------+---------+
+| Adhesivos y selladores | 3336.00 | 1448.00 |
++------------------------+---------+---------+
+1 row in set (0.00 sec)
+
+--------------
+SELECT '6. Cancelación' AS paso
+--------------
+
++-----------------+
+| paso            |
++-----------------+
+| 6. Cancelación  |
++-----------------+
+1 row in set (0.00 sec)
+
+--------------
+CALL registrar_venta(1, 3, NULL, CONCAT('[{"producto_id":', @p3, ',"cantidad":5}]'), @venta_c)
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+--------------
+SELECT sku, existencia FROM producto WHERE producto_id = @p3
+--------------
+
++--------+------------+
+| sku    | existencia |
++--------+------------+
+| AS-003 |          6 |
++--------+------------+
+1 row in set (0.00 sec)
+
+--------------
+CALL cancelar_venta(@venta_c, 3, NULL)
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT venta_id, estado FROM venta WHERE venta_id = @venta_c
+--------------
+
++----------+-----------+
+| venta_id | estado    |
++----------+-----------+
+|       62 | CANCELADA |
++----------+-----------+
+1 row in set (0.00 sec)
+
+--------------
+SELECT sku, existencia FROM producto WHERE producto_id = @p3
+--------------
+
++--------+------------+
+| sku    | existencia |
++--------+------------+
+| AS-003 |         11 |
++--------+------------+
+1 row in set (0.00 sec)
+
+--------------
+SELECT m.fecha, t.clave AS tipo, t.signo * m.cantidad AS efecto,
+       SUM(t.signo * m.cantidad) OVER (ORDER BY m.fecha, m.movimiento_id) AS saldo,
+       m.venta_id, m.observacion
+  FROM movimiento_inventario m
+  JOIN tipo_movimiento t ON t.tipo_movimiento_id = m.tipo_movimiento_id
+ WHERE m.producto_id = @p3
+ ORDER BY m.fecha, m.movimiento_id
+--------------
+
++---------------------+--------------+--------+-------+----------+-------------------------------------------+
+| fecha               | tipo         | efecto | saldo | venta_id | observacion                               |
++---------------------+--------------+--------+-------+----------+-------------------------------------------+
+| 2026-12-01 23:08:27 | ENTRADA      |     15 |    15 |     NULL | Demo: inventario inicial                  |
+| 2026-12-01 23:08:27 | SALIDA_VENTA |     -4 |    11 |       61 | Salida por venta #61                      |
+| 2026-12-01 23:08:27 | SALIDA_VENTA |     -5 |     6 |       62 | Salida por venta #62                      |
+| 2026-12-01 23:08:27 | DEVOLUCION   |      5 |    11 |       62 | Devolución por cancelación de venta #62   |
++---------------------+--------------+--------+-------+----------+-------------------------------------------+
+4 rows in set (0.00 sec)
+
+--------------
+SELECT '7. Violaciones de reglas' AS paso
+--------------
+
++--------------------------+
+| paso                     |
++--------------------------+
+| 7. Violaciones de reglas |
++--------------------------+
+1 row in set (0.00 sec)
+
+--------------
+CALL demo_intentar('RN-16 vender más de lo que hay en existencia',
+     CONCAT('CALL registrar_venta(2, 2, NULL, ''[{"producto_id":', @p2, ',"cantidad":50}]'', @x)'))
+--------------
+
++-----------------------------------------------+-----------+-------+----------------------------------------------------------------------------------+
+| intento                                       | resultado | error | mensaje                                                                          |
++-----------------------------------------------+-----------+-------+----------------------------------------------------------------------------------+
+| RN-16 vender más de lo que hay en existencia  | RECHAZADO |  1644 | RN-16: existencia insuficiente del producto 32 (disponible = 4, solicitado = 50) |
++-----------------------------------------------+-----------+-------+----------------------------------------------------------------------------------+
+1 row in set (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CALL demo_intentar('FK venta a un cliente inexistente',
+     CONCAT('CALL registrar_venta(999, 2, NULL, ''[{"producto_id":', @p1, ',"cantidad":1}]'', @x)'))
+--------------
+
++-----------------------------------+-----------+-------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| intento                           | resultado | error | mensaje                                                                                                                                                                                                                         |
++-----------------------------------+-----------+-------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| FK venta a un cliente inexistente | RECHAZADO |  1452 | Cannot add or update a child row: a foreign key constraint fails (`ventas_equipo5`.`venta`, CONSTRAINT `fk_venta_cliente` FOREIGN KEY (`cliente_id`) REFERENCES `cliente` (`cliente_id`) ON DELETE RESTRICT ON UPDATE RESTRICT) |
++-----------------------------------+-----------+-------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+1 row in set (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CALL demo_intentar('RN-13 pago mayor que el saldo pendiente',
+     'INSERT INTO pago (venta_id, metodo_pago_id, monto) VALUES (31, 1, 5000)')
+--------------
+
++-----------------------------------------+-----------+-------+------------------------------------------------------------------------+
+| intento                                 | resultado | error | mensaje                                                                |
++-----------------------------------------+-----------+-------+------------------------------------------------------------------------+
+| RN-13 pago mayor que el saldo pendiente | RECHAZADO |  1644 | RN-13: el pago excede el saldo pendiente de la venta (saldo = 2269.00) |
++-----------------------------------------+-----------+-------+------------------------------------------------------------------------+
+1 row in set (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CALL demo_intentar('RN-13 pago a una venta cancelada',
+     CONCAT('INSERT INTO pago (venta_id, metodo_pago_id, monto) VALUES (', @venta_c, ', 1, 10)'))
+--------------
+
++----------------------------------+-----------+-------+-----------------------------------------------------+
+| intento                          | resultado | error | mensaje                                             |
++----------------------------------+-----------+-------+-----------------------------------------------------+
+| RN-13 pago a una venta cancelada | RECHAZADO |  1644 | RN-13: no se aceptan pagos para una venta CANCELADA |
++----------------------------------+-----------+-------+-----------------------------------------------------+
+1 row in set (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CALL demo_intentar('RN-07 venta sin productos',
+     'CALL registrar_venta(2, 2, NULL, ''[]'', @x)')
+--------------
+
++---------------------------+-----------+-------+----------------------------------------------------+
+| intento                   | resultado | error | mensaje                                            |
++---------------------------+-----------+-------+----------------------------------------------------+
+| RN-07 venta sin productos | RECHAZADO |  1644 | RN-07: la venta debe contener al menos un renglón  |
++---------------------------+-----------+-------+----------------------------------------------------+
+1 row in set (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CALL demo_intentar('RN-17 borrar un movimiento de inventario',
+     'DELETE FROM movimiento_inventario WHERE movimiento_id = 1')
+--------------
+
++------------------------------------------+-----------+-------+---------------------------------------------------------------------+
+| intento                                  | resultado | error | mensaje                                                             |
++------------------------------------------+-----------+-------+---------------------------------------------------------------------+
+| RN-17 borrar un movimiento de inventario | RECHAZADO |  1644 | RN-17: el historial de inventario no se elimina; registre un ajuste |
++------------------------------------------+-----------+-------+---------------------------------------------------------------------+
+1 row in set (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CALL demo_intentar('RN-19 editar la existencia directamente',
+     CONCAT('UPDATE producto SET existencia = 500 WHERE producto_id = ', @p1))
+--------------
+
++-----------------------------------------+-----------+-------+-----------------------------------------------------------------------+
+| intento                                 | resultado | error | mensaje                                                               |
++-----------------------------------------+-----------+-------+-----------------------------------------------------------------------+
+| RN-19 editar la existencia directamente | RECHAZADO |  1644 | RN-19: la existencia no se edita directamente; registre un movimiento |
++-----------------------------------------+-----------+-------+-----------------------------------------------------------------------+
+1 row in set (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CALL demo_intentar('RESTRICT borrar un producto que ya se vendió',
+     CONCAT('DELETE FROM producto WHERE producto_id = ', @p1))
+--------------
+
++-----------------------------------------------+-----------+-------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| intento                                       | resultado | error | mensaje                                                                                                                                                                                                                                           |
++-----------------------------------------------+-----------+-------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| RESTRICT borrar un producto que ya se vendió  | RECHAZADO |  1451 | Cannot delete or update a parent row: a foreign key constraint fails (`ventas_equipo5`.`detalle_venta`, CONSTRAINT `fk_detalle_producto` FOREIGN KEY (`producto_id`) REFERENCES `producto` (`producto_id`) ON DELETE RESTRICT ON UPDATE RESTRICT) |
++-----------------------------------------------+-----------+-------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+1 row in set (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CALL demo_intentar('RN-12 cancelar una venta ya PAGADA',
+     CONCAT('CALL cancelar_venta(', @venta, ', 2, NULL)'))
+--------------
+
++------------------------------------+-----------+-------+------------------------------------------+
+| intento                            | resultado | error | mensaje                                  |
++------------------------------------+-----------+-------+------------------------------------------+
+| RN-12 cancelar una venta ya PAGADA | RECHAZADO |  1644 | RN-12: solo se cancelan ventas PENDIENTE |
++------------------------------------+-----------+-------+------------------------------------------+
+1 row in set (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CALL demo_intentar('RN-03 producto con precio negativo',
+     CONCAT('INSERT INTO producto (sku, nombre, categoria_id, precio_venta, costo) VALUES (''AS-999'', ''X'', ', @cat, ', -10, 1)'))
+--------------
+
++------------------------------------+-----------+-------+----------------------------------------------------+
+| intento                            | resultado | error | mensaje                                            |
++------------------------------------+-----------+-------+----------------------------------------------------+
+| RN-03 producto con precio negativo | RECHAZADO |  3819 | Check constraint 'ck_producto_precio' is violated. |
++------------------------------------+-----------+-------+----------------------------------------------------+
+1 row in set (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+INSERT INTO venta (cliente_id, empleado_id) VALUES (2, 2)
+--------------
+
+Query OK, 1 row affected (0.01 sec)
+
+--------------
+SET @vacia = LAST_INSERT_ID()
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CALL demo_intentar('RN-07 cerrar como PAGADA una venta sin renglones',
+     CONCAT('UPDATE venta SET estado = ''PAGADA'' WHERE venta_id = ', @vacia))
+--------------
+
++--------------------------------------------------+-----------+-------+--------------------------------------------------------+
+| intento                                          | resultado | error | mensaje                                                |
++--------------------------------------------------+-----------+-------+--------------------------------------------------------+
+| RN-07 cerrar como PAGADA una venta sin renglones | RECHAZADO |  1644 | RN-07: una venta sin renglones no puede pasar a PAGADA |
++--------------------------------------------------+-----------+-------+--------------------------------------------------------+
+1 row in set (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CALL demo_intentar('RN-13 pagar una venta sin renglones',
+     CONCAT('INSERT INTO pago (venta_id, metodo_pago_id, monto) VALUES (', @vacia, ', 1, 10)'))
+--------------
+
++-------------------------------------+-----------+-------+---------------------------------------------------------------------+
+| intento                             | resultado | error | mensaje                                                             |
++-------------------------------------+-----------+-------+---------------------------------------------------------------------+
+| RN-13 pagar una venta sin renglones | RECHAZADO |  1644 | RN-13: el pago excede el saldo pendiente de la venta (saldo = 0.00) |
++-------------------------------------+-----------+-------+---------------------------------------------------------------------+
+1 row in set (0.00 sec)
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+UPDATE venta SET estado = 'CANCELADA' WHERE venta_id = @vacia
+--------------
+
+Query OK, 1 row affected (0.00 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+--------------
+SELECT SUM(diferencia <> 0) AS productos_con_diferencia FROM v_conciliacion_inventario
+--------------
+
++--------------------------+
+| productos_con_diferencia |
++--------------------------+
+|                        0 |
++--------------------------+
+1 row in set (0.00 sec)
+
+--------------
+SELECT '8. Consultas por nivel' AS paso
+--------------
+
++------------------------+
+| paso                   |
++------------------------+
+| 8. Consultas por nivel |
++------------------------+
+1 row in set (0.00 sec)
+
+--------------
+SELECT p.sku, p.nombre, p.existencia, p.stock_minimo, p.stock_minimo - p.existencia AS faltante
+  FROM producto p
+ WHERE p.activo = 1 AND p.existencia < p.stock_minimo
+ ORDER BY faltante DESC
+--------------
+
++--------+-----------------------------+------------+--------------+----------+
+| sku    | nombre                      | existencia | stock_minimo | faltante |
++--------+-----------------------------+------------+--------------+----------+
+| SI-002 | Guantes de carnaza (par)    |          3 |           15 |       12 |
+| PL-001 | Llave de paso 1/2"          |          4 |           10 |        6 |
+| ME-004 | Foco LED 9 W luz blanca     |         20 |           25 |        5 |
+| HE-001 | Taladro percutor 1/2" 650 W |          1 |            2 |        1 |
+| AS-002 | Pegamento de contacto 1 L   |          4 |            5 |        1 |
++--------+-----------------------------+------------+--------------+----------+
+5 rows in set (0.00 sec)
+
+--------------
+SELECT CONCAT_WS(' ', c.nombre, c.apellido) AS cliente,
+       COUNT(DISTINCT v.venta_id)          AS ventas,
+       SUM(d.cantidad * d.precio_unitario) AS gasto_total
+  FROM cliente c
+  JOIN venta         v ON v.cliente_id = c.cliente_id
+  JOIN detalle_venta d ON d.venta_id   = v.venta_id
+ WHERE v.estado <> 'CANCELADA' AND c.cliente_id <> 1
+ GROUP BY c.cliente_id, c.nombre, c.apellido
+HAVING SUM(d.cantidad * d.precio_unitario) > 10000
+ ORDER BY gasto_total DESC
+--------------
+
++-----------------------------------------+--------+-------------+
+| cliente                                 | ventas | gasto_total |
++-----------------------------------------+--------+-------------+
+| Pinturas y Acabados del Norte, S.A.     |      6 |    38962.00 |
+| Constructora Robles, S.A. de C.V.       |     11 |    29757.00 |
+| Instalaciones Eléctricas Mendoza, S.C.  |      7 |    27823.00 |
++-----------------------------------------+--------+-------------+
+3 rows in set (0.00 sec)
+
+--------------
+SELECT p.sku, p.nombre, p.existencia, p.activo
+  FROM producto p
+  LEFT JOIN (detalle_venta d
+             JOIN venta v ON v.venta_id = d.venta_id AND v.estado <> 'CANCELADA')
+         ON d.producto_id = p.producto_id
+ WHERE d.producto_id IS NULL
+ ORDER BY p.nombre
+--------------
+
++--------+-----------------------------------+------------+--------+
+| sku    | nombre                            | existencia | activo |
++--------+-----------------------------------+------------+--------+
+| SI-004 | Botas de seguridad con casquillo  |          6 |      1 |
+| PI-002 | Esmalte alquidálico negro 4 L     |         15 |      1 |
+| HE-003 | Rotomartillo SDS 800 W            |          3 |      1 |
+| JA-002 | Tijera para podar (descontinuada) |          8 |      0 |
++--------+-----------------------------------+------------+--------+
+4 rows in set (0.00 sec)
+
+--------------
+DROP PROCEDURE demo_intentar
+--------------
+
+Query OK, 0 rows affected (0.01 sec)
+
+Bye

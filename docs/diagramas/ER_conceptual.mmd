@@ -1,0 +1,79 @@
+erDiagram
+    CATEGORIA       ||--o{ PRODUCTO              : "clasifica (R1)"
+    CLIENTE         ||--o{ VENTA                 : "realiza (R2)"
+    EMPLEADO        ||--o{ VENTA                 : "registra (R3)"
+    VENTA           ||--o{ PAGO                  : "se liquida con (R4)"
+    METODO_PAGO     ||--o{ PAGO                  : "clasifica (R5)"
+    PRODUCTO        ||--o{ MOVIMIENTO_INVENTARIO : "registra cambios en (R6)"
+    TIPO_MOVIMIENTO ||--o{ MOVIMIENTO_INVENTARIO : "clasifica (R7)"
+    VENTA           |o--o{ MOVIMIENTO_INVENTARIO : "origina (R8)"
+    EMPLEADO        |o--o{ MOVIMIENTO_INVENTARIO : "captura (R9)"
+    PRODUCTO        }o--o{ PROVEEDOR             : "es surtido por (R10)"
+    VENTA           }o--|{ PRODUCTO              : "contiene (R11)"
+
+    CATEGORIA {
+        int    categoria_id PK
+        string nombre       UK
+        string descripcion
+    }
+    PRODUCTO {
+        int     producto_id  PK
+        string  sku          UK
+        string  nombre
+        decimal precio_venta "vigente"
+        decimal costo        "vigente"
+        int     existencia   "derivado almacenado"
+        int     stock_minimo
+        bool    activo
+    }
+    PROVEEDOR {
+        int    proveedor_id PK
+        string rfc          UK
+        string razon_social
+        string telefono
+        string email
+    }
+    CLIENTE {
+        int    cliente_id     PK
+        string rfc            UK "opcional"
+        string nombre
+        string apellido
+        string email          UK
+        string telefono
+        date   fecha_registro
+    }
+    EMPLEADO {
+        int    empleado_id PK
+        string nombre
+        string apellido
+        string puesto      "ADMIN | VENDEDOR | ALMACENISTA"
+        bool   activo
+    }
+    VENTA {
+        int      venta_id PK
+        datetime fecha
+        string   estado   "PENDIENTE | PAGADA | CANCELADA"
+        decimal  total    "derivado, no se almacena"
+    }
+    PAGO {
+        int      pago_id PK
+        datetime fecha
+        decimal  monto
+        string   referencia
+    }
+    METODO_PAGO {
+        int    metodo_pago_id PK
+        string nombre         UK
+    }
+    MOVIMIENTO_INVENTARIO {
+        int      movimiento_id PK
+        int      cantidad
+        datetime fecha
+        string   observacion
+    }
+    TIPO_MOVIMIENTO {
+        int    tipo_movimiento_id PK
+        string clave              UK
+        string descripcion
+        int    signo              "+1 | -1"
+    }

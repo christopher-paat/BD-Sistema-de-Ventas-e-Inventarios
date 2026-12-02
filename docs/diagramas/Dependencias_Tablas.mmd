@@ -1,0 +1,14 @@
+flowchart LR
+    categoria --> producto
+    producto --> producto_proveedor
+    proveedor --> producto_proveedor
+    cliente --> venta
+    empleado --> venta
+    venta --> detalle_venta
+    producto --> detalle_venta
+    venta --> pago
+    metodo_pago --> pago
+    producto --> movimiento_inventario
+    tipo_movimiento --> movimiento_inventario
+    venta --> movimiento_inventario
+    empleado --> movimiento_inventario
